@@ -1,0 +1,23 @@
+target/
+.git/
+.gitignore
+mvnw.cmd
+.idea/
+*.iml
+.dockerignore
+Dockerfile
+README.md
+.env
+
+# Результаты локальной сборки и обертка Maven (в образе стоит системный mvn)
+target/
+.mvn/
+mvnw
+mvnw.cmd
+
+# Документация и прочее, не нужное для компиляции
+README.md
+HELP.md
+docker-compose*.yml
+Dockerfile
+.dockerignore
