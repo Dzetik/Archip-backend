@@ -1,0 +1,76 @@
+name: Deploy Spring Boot
+
+# запуск workflow при каждом коммите в ветки ниже
+on:
+  push:
+    branches:
+      - main
+
+# правда на чтение кода и загрузки Docker-образов в GHCR
+permissions:
+  contents: read
+  packages: write
+
+# задачи
+jobs:
+  # среда выполнения от гитхаба
+  deploy:
+    runs-on: ubuntu-latest
+
+    # все данные secrets берутся из настроект проект/settings/secrets/actions гитхаба
+    steps:
+      # клонирование репозитория в виртуалку
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # авторизация Docker в GitHub Container Registry
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # сборка и публикация
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          # использовать текущую директорию проекта
+          context: .
+          # отправить собранный образ в GHCR
+          push: true
+          # автоматически подставляет USERNAME/REPOSITORY, полный SHA коммита
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+
+      # подготавливает SSH-ключ для подключения к серверу
+      - name: Configure SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SERVER_SSH_KEY }}
+
+      # деплой
+      #1. Подключение к серверу.
+      #2. Переход в директорию проекта.
+      #3. Установка тега образа.
+      #4. Загрузка и обновление контейнера приложения.
+      - name: Deploy to server
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          IMAGE_TAG: ${{ github.sha }}
+          KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+          ssh "$SERVER_USER@$SERVER_HOST" "
+            cd /var/www/archip-backend &&
+            export IMAGE_TAG=$IMAGE_TAG &&
+            docker compose pull app &&
+            docker compose up -d --no-deps app
+          "

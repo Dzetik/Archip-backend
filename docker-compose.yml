@@ -1,16 +1,15 @@
 services:
   postgres:
     image: postgres:16
+    container_name: archipelag-postgres
     environment:
-      POSTGRES_DB: demo
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "5433:5432"
+      POSTGRES_DB: archipelag_db
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d archipelag_db"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -18,14 +17,17 @@ services:
     networks:
       - app-network
 
+  # название контейнера
   app:
-    build: .
-    #ports:
-      #- "127.0.0.1:8081:8080"
+    # ci/cd владелец проекта/проект/версия коммита, по умолчанию latest
+    image: ghcr.io/dzetik/archip-backend:${IMAGE_TAG:-latest}
+    container_name: archipelag-app
+    ports:
+      - "127.0.0.1:8081:8080"
     environment:
-      # Переопределяем настройки из application.properties
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/demo
-      SPRING_DATASOURCE_USERNAME: postgres
+      # установка подключения к бд и переопределение настроек из application.properties
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/archipelag_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
       JWT_SECRET: ${JWT_SECRET}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
 
