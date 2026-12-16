@@ -39,10 +39,10 @@ jobs:
           context: .
           # отправить собранный образ в GHCR
           push: true
-          # автоматически подставляет USERNAME/REPOSITORY, полный SHA коммита
+          # подстановка владельца проекта и проекта
           tags: |
-            ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/dzetik/archip-backend:latest
+            ghcr.io/dzetik/archip-backend:${{ github.sha }}
 
       # подготавливает SSH-ключ для подключения к серверу
       - name: Configure SSH
